@@ -1,4 +1,3 @@
-
 import { Editor } from "@monaco-editor/react";
 import { MonacoBinding } from "y-monaco";
 import { useMemo, useState, useEffect } from "react";
@@ -6,9 +5,11 @@ import * as Y from "yjs";
 import { SocketIOProvider } from "y-socket.io";
 
 const App = () => {
+  const [showUsers, setShowUsers] = useState(false);
+
   const [username, setUsername] = useState(() => {
     return new URLSearchParams(window.location.search).get("username") || "";
-  });
+  }); 
 
   const [editor, setEditor] = useState(null);
   const [users, setUsers] = useState([]);
@@ -19,22 +20,15 @@ const App = () => {
   useEffect(() => {
     if (!username || !editor) return;
 
-    const provider = new SocketIOProvider(
-      "http://localhost:3000",
-      "monaco",
-      yDoc,
-      {
-        autoConnect: true,
-      }
-    );
+    const provider = new SocketIOProvider("/", "monaco", yDoc, {
+      autoConnect: true,
+    });
 
     const updateUsers = () => {
       const states = Array.from(provider.awareness.getStates().values());
 
       setUsers(
-        states
-          .map((state) => state.user)
-          .filter((user) => user?.username)
+        states.map((state) => state.user).filter((user) => user?.username),
       );
     };
 
@@ -50,7 +44,7 @@ const App = () => {
       yText,
       editor.getModel(),
       new Set([editor]),
-      provider.awareness
+      provider.awareness,
     );
 
     return () => {
@@ -69,11 +63,7 @@ const App = () => {
 
     setUsername(name);
 
-    window.history.pushState(
-      {},
-      "",
-      "?username=" + encodeURIComponent(name)
-    );
+    window.history.pushState({}, "", "?username=" + encodeURIComponent(name));
   };
 
   if (!username) {
@@ -96,25 +86,36 @@ const App = () => {
   }
 
   return (
-    <main className="h-screen w-full bg-gray-950 flex gap-2 p-1">
-      <aside className="h-full w-1/4 bg-amber-50 rounded">
+    <main className="relative h-screen w-full bg-gray-950 flex gap-2 p-1">
+      {/* Mobile toggle button */}
+      <button
+        onClick={() => setShowUsers(!showUsers)}
+        className="absolute top-3 right-3 z-10 md:hidden bg-gray-700 text-white p-3 rounded-lg"
+      >
+        {showUsers ? "✕" : "👥"}
+      </button>
+
+      {/* Users sidebar */}
+      <aside
+        className={`${showUsers ? "block" : "hidden"} md:block h-full w-full md:w-1/4 bg-amber-50 rounded`}
+      >
         <h2 className="text-2xl font-bold p-4 border-b border-gray-300">
           Users
         </h2>
 
         <ul className="p-4">
           {users.map((user, index) => (
-            <li
-              key={index}
-              className="p-2 bg-gray-500 text-white rounded mb-2"
-            >
+            <li key={index} className="p-2 bg-gray-500 text-white rounded mb-2">
               {user.username}
             </li>
           ))}
         </ul>
       </aside>
 
-      <section className="w-3/4 h-full bg-neutral-800 rounded">
+      {/* Editor */}
+      <section
+        className={`${showUsers ? "hidden" : "block"} md:block w-full md:w-3/4 h-full bg-neutral-800 rounded`}
+      >
         <Editor
           height="100%"
           defaultLanguage="javascript"
@@ -128,3 +129,4 @@ const App = () => {
 };
 
 export default App;
+
